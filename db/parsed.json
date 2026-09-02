@@ -1,0 +1,534 @@
+[
+  {
+    "type": "panel",
+    "brand": "PHLSolar",
+    "model": "625w Mono Bifacial N- type Tier 1",
+    "srp": 6500,
+    "description": "Phlsolar 625w Mono Bifacial N- type Tier 1"
+  },
+  {
+    "type": "panel",
+    "brand": "Powitt",
+    "model": "610w Mono Bifacial N- type Tier 1",
+    "srp": 6300,
+    "description": "Powitt 610w Mono Bifacial N- type Tier 1"
+  },
+  {
+    "type": "panel",
+    "brand": "Gokin",
+    "model": "650w GBC Tech 24.6% Effeciency",
+    "srp": 6600,
+    "description": "Gokin 650w GBC Tech 24.6% Effeciency"
+  },
+  {
+    "type": "panel",
+    "brand": "Longi",
+    "model": "650w Mono Back Contact Tech",
+    "srp": 6700,
+    "description": "Longi 650w Mono Back Contact Tech"
+  },
+  {
+    "type": "inverter",
+    "brand": "Solax",
+    "model": "Inverter 6kw Gridtie",
+    "srp": 27000,
+    "description": "Solax Inverter 6kw Gridtie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Solax",
+    "model": "inverter 8kw Gridtie",
+    "srp": 35000,
+    "description": "Solax inverter 8kw Gridtie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Solax",
+    "model": "inverter 10kw Gridtie",
+    "srp": 38000,
+    "description": "Solax inverter 10kw Gridtie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Foxess",
+    "model": "F6000 Gridtie",
+    "srp": 27500,
+    "description": "Foxess F6000 Gridtie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Foxess",
+    "model": "F8000 Gridtie",
+    "srp": 39000,
+    "description": "Foxess F8000 Gridtie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Sunways",
+    "model": "3.0kwp Grid Tie",
+    "srp": 20500,
+    "description": "Sunways 3.0kwp Grid Tie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Sunways",
+    "model": "6.0kwp Grid Tie",
+    "srp": 30500,
+    "description": "Sunways 6.0kwp Grid Tie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Sunways",
+    "model": "8.0kwp Grid Tie",
+    "srp": 40000,
+    "description": "Sunways 8.0kwp Grid Tie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Sunways",
+    "model": "10.0kwp Grid Tie",
+    "srp": 45000,
+    "description": "Sunways 10.0kwp Grid Tie"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HPS-5000D On-grid 1ph",
+    "srp": 22000,
+    "description": "Hypontech HPS-5000D On-grid 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HPS-8000 On-grid 1ph",
+    "srp": 34000,
+    "description": "Hypontech HPS-8000 On-grid 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HPS-10500T On-grid 1ph",
+    "srp": 42000,
+    "description": "Hypontech HPS-10500T On-grid 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HES-6000 Hybrid 1ph",
+    "srp": 56000,
+    "description": "Hypontech HES-6000 Hybrid 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HPT-25KL On-grid 3ph LV",
+    "srp": 127000,
+    "description": "Hypontech HPT-25KL On-grid 3ph LV"
+  },
+  {
+    "type": "inverter",
+    "brand": "Hypontech",
+    "model": "HPT-50K On-grid 3ph HV",
+    "srp": 137000,
+    "description": "Hypontech HPT-50K On-grid 3ph HV"
+  },
+  {
+    "type": "inverter",
+    "brand": "Megarevo",
+    "model": "6KW HOOG Inverter",
+    "srp": 43000,
+    "description": "Megarevo 6KW HOOG Inverter"
+  },
+  {
+    "type": "inverter",
+    "brand": "Megarevo",
+    "model": "8KW HOOG Inverter",
+    "srp": 78000,
+    "description": "Megarevo 8KW HOOG Inverter"
+  },
+  {
+    "type": "inverter",
+    "brand": "Luxpower",
+    "model": "6kw Smart Hybrid parallel",
+    "srp": 56000,
+    "description": "Luxpower 6kw Smart Hybrid parallel"
+  },
+  {
+    "type": "inverter",
+    "brand": "Luxpower",
+    "model": "Sonar 6kw Offgrid, dual mppt, wifi, 2 year warranty",
+    "srp": 26500,
+    "description": "Luxpower Sonar 6kw Offgrid, dual mppt, wifi, 2 year warranty"
+  },
+  {
+    "type": "inverter",
+    "brand": "Luxpower",
+    "model": "SNA 12kw ECO Hybrid, wifi, 2 year warranty",
+    "srp": 66000,
+    "description": "Luxpower SNA 12kw ECO Hybrid, wifi, 2 year warranty"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 3.6kw",
+    "srp": 47000,
+    "description": "Deye Hybrid 3.6kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 6kw",
+    "srp": 59000,
+    "description": "Deye Hybrid 6kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 8kw",
+    "srp": 81000,
+    "description": "Deye Hybrid 8kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 12kw 1ph",
+    "srp": 96000,
+    "description": "Deye Hybrid 12kw 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 12kw 3ph",
+    "srp": 126000,
+    "description": "Deye Hybrid 12kw 3ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 16kw 1ph",
+    "srp": 137000,
+    "description": "Deye Hybrid 16kw 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Deye",
+    "model": "Hybrid 18kw 1ph",
+    "srp": 152000,
+    "description": "Deye Hybrid 18kw 1ph"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW1500-XS-30 Goodwe GT 1ph 1.5kw",
+    "srp": 15000,
+    "description": "GW1500-XS-30 Goodwe GT 1ph 1.5kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW3000-XS-11 Goodwe GT 1ph 3kw",
+    "srp": 18500,
+    "description": "GW3000-XS-11 Goodwe GT 1ph 3kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW6000-DSN-30 Goodwe GT 1ph 6kw",
+    "srp": 26500,
+    "description": "GW6000-DSN-30 Goodwe GT 1ph 6kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW10K-MS-30 Goodwe GT 1ph 10kw",
+    "srp": 41500,
+    "description": "GW10K-MS-30 Goodwe GT 1ph 10kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW3000-ES-20 Goodwe HYB 1ph 3kw",
+    "srp": 45000,
+    "description": "GW3000-ES-20 Goodwe HYB 1ph 3kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW6000-ES-20 Goodwe HYB 1ph 6kw",
+    "srp": 49000,
+    "description": "GW6000-ES-20 Goodwe HYB 1ph 6kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "Hybrid 8kw 1ph 2mppt GW8000-ES-C10",
+    "srp": 75000,
+    "description": "Goodwe Hybrid 8kw 1ph 2mppt GW8000-ES-C10"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "Hybrid 10kw 1ph 2mppt GW10K-ES-C10",
+    "srp": 80000,
+    "description": "Goodwe Hybrid 10kw 1ph 2mppt GW10K-ES-C10"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "Hybrid 12kw 1ph 2mppt GW12K-ES-C10",
+    "srp": 82000,
+    "description": "Goodwe Hybrid 12kw 1ph 2mppt GW12K-ES-C10"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW73KLV-HT 3PH (with GM3000C Smart Meter & Ezlogger Pro",
+    "srp": 218000,
+    "description": "Goodwe GW73KLV-HT 3PH (with GM3000C Smart Meter & Ezlogger Pro"
+  },
+  {
+    "type": "inverter",
+    "brand": "Goodwe",
+    "model": "GW120k-HT 3PH (with GM3000C Smart Meter & Ezlogger Pro",
+    "srp": 275000,
+    "description": "Goodwe GW120k-HT 3PH (with GM3000C Smart Meter & Ezlogger Pro"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "5kw Grid tied inverter with zero export system",
+    "srp": 22000,
+    "description": "Livoltek 5kw Grid tied inverter with zero export system"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "10kw Grid tied inverter with zero export system",
+    "srp": 29000,
+    "description": "Livoltek 10kw Grid tied inverter with zero export system"
+  },
+  {
+    "type": "battery",
+    "brand": "Livoltek",
+    "model": "BLF51-5R32001 IP65 100AH battery",
+    "srp": 38000,
+    "description": "Livoltek BLF51-5R32001 IP65 100AH battery"
+  },
+  {
+    "type": "battery",
+    "brand": "Livoltek",
+    "model": "BLF-B51100R11001 IP21 100AH battery",
+    "srp": 33000,
+    "description": "Livoltek BLF-B51100R11001 IP21 100AH battery"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "6kw 1ph GT",
+    "srp": 23000,
+    "description": "Livoltek 6kw 1ph GT"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "10kw 1ph GT",
+    "srp": 31000,
+    "description": "Livoltek 10kw 1ph GT"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "6kw 1ph Hybrid On-grid",
+    "srp": 41000,
+    "description": "Livoltek 6kw 1ph Hybrid On-grid"
+  },
+  {
+    "type": "inverter",
+    "brand": "Livoltek",
+    "model": "6kw 1ph Hybrid Off-grid",
+    "srp": 22000,
+    "description": "Livoltek 6kw 1ph Hybrid Off-grid"
+  },
+  {
+    "type": "inverter",
+    "brand": "SRNE",
+    "model": "Hybrid 6kw",
+    "srp": 39000,
+    "description": "SRNE Hybrid 6kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "SRNE",
+    "model": "Hybrid 8kw",
+    "srp": 57000,
+    "description": "SRNE Hybrid 8kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "SRNE",
+    "model": "Hybrid 12kw",
+    "srp": 77000,
+    "description": "SRNE Hybrid 12kw"
+  },
+  {
+    "type": "inverter",
+    "brand": "SRNE",
+    "model": "Hybrid 18kw",
+    "srp": 120000,
+    "description": "SRNE Hybrid 18kw"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Powerwall 51.2v100ah",
+    "srp": 41000,
+    "description": "LVFU Powerwall 51.2v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Powerwall 51.2v200ah",
+    "srp": 71000,
+    "description": "LVFU Powerwall 51.2v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Wheel mounted 51.2v280ah",
+    "srp": 98000,
+    "description": "LVFU Wheel mounted 51.2v280ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Wheel mounted 51.2v314ah",
+    "srp": 107000,
+    "description": "LVFU Wheel mounted 51.2v314ah"
+  },
+  {
+    "type": "battery",
+    "brand": "PHLSolar",
+    "model": "Powerwall 51.2v100ah",
+    "srp": 42000,
+    "description": "PHLSolar Powerwall 51.2v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "PHLSolar",
+    "model": "Powerwall 51.2v200ah",
+    "srp": 74000,
+    "description": "PHLSolar Powerwall 51.2v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "PHLSolar",
+    "model": "Wall/Wheel type 51.2v280ah",
+    "srp": 91000,
+    "description": "PHLSolar Wall/Wheel type 51.2v280ah"
+  },
+  {
+    "type": "battery",
+    "brand": "PHLSolar",
+    "model": "Floor Mount 51.2v314ah with wifi",
+    "srp": 108000,
+    "description": "PHLSolar Floor Mount 51.2v314ah with wifi"
+  },
+  {
+    "type": "battery",
+    "brand": "PHLSolar",
+    "model": "Floor Mount 51.2v412ah with wifi",
+    "srp": 145000,
+    "description": "PHLSolar Floor Mount 51.2v412ah with wifi"
+  },
+  {
+    "type": "battery",
+    "brand": "Livoltek",
+    "model": "Powerwall 51.2v100ah",
+    "srp": 31000,
+    "description": "Livoltek Powerwall 51.2v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Stackable 51.2v100ah",
+    "srp": 40000,
+    "description": "LVFU Stackable 51.2v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "Stackable 51.2v200ah",
+    "srp": 80000,
+    "description": "LVFU Stackable 51.2v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "12.8v100ah",
+    "srp": 11000,
+    "description": "LVFU 12.8v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "12.8v200ah",
+    "srp": 25691,
+    "description": "LVFU 12.8v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "25.6v100ah",
+    "srp": 22000,
+    "description": "LVFU 25.6v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "LVFU",
+    "model": "25.6v200ah",
+    "srp": 51531,
+    "description": "LVFU 25.6v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "WIPUVO",
+    "model": "Powerwall 51.2v100ah",
+    "srp": 43000,
+    "description": "WIPUVO Powerwall 51.2v100ah"
+  },
+  {
+    "type": "battery",
+    "brand": "WIPUVO",
+    "model": "Powerwall 51.2v200ah",
+    "srp": 75000,
+    "description": "WIPUVO Powerwall 51.2v200ah"
+  },
+  {
+    "type": "battery",
+    "brand": "WIPUVO",
+    "model": "Powerwall 51.2v300ah",
+    "srp": 93000,
+    "description": "WIPUVO Powerwall 51.2v300ah"
+  },
+  {
+    "type": "battery",
+    "brand": "CST",
+    "model": "Wheel mounted 51.2v300ah",
+    "srp": 102000,
+    "description": "CST Wheel mounted 51.2v300ah"
+  },
+  {
+    "type": "battery",
+    "brand": "CST",
+    "model": "Wheel mounted 51.2v314ah",
+    "srp": 105000,
+    "description": "CST Wheel mounted 51.2v314ah"
+  },
+  {
+    "type": "battery",
+    "brand": "CST",
+    "model": "Wheel mounted 51.2v324h",
+    "srp": 125000,
+    "description": "CST Wheel mounted 51.2v324h"
+  }
+]
