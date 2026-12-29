@@ -6,6 +6,7 @@ import type { EstimateResult } from "@/types";
 interface ReportBody {
   results?: EstimateResult;
   isCustomized?: boolean;
+  variant?: "standard" | "client";
 }
 
 export async function POST(
@@ -23,6 +24,7 @@ export async function POST(
 
   let result: EstimateResult | null = body.results ?? null;
   const isCustomized = body.isCustomized ?? !!result?.tuned;
+  const variant = body.variant === "client" ? "client" : "standard";
 
   if (!result) {
     try {
@@ -49,11 +51,16 @@ export async function POST(
       projectId,
       isCustomized,
       generatedAt: new Date(),
+      variant,
     });
+    const filename =
+      variant === "client"
+        ? `solar-proposal-client-${projectId.slice(0, 8)}.pdf`
+        : `solar-proposal-${projectId.slice(0, 8)}.pdf`;
     return new NextResponse(new Uint8Array(pdfBuffer), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": `attachment; filename="solar-proposal-${projectId.slice(0, 8)}.pdf"`,
+        "Content-Disposition": `attachment; filename="${filename}"`,
       },
     });
   } catch {

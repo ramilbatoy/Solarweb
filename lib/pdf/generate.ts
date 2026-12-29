@@ -15,6 +15,7 @@ export interface GenerateProposalPdfOptions {
   generatedAt?: Date;
   isCustomized?: boolean;
   projectId?: string;
+  variant?: "standard" | "client";
 }
 
 export async function generateProposalPdf(
@@ -28,6 +29,7 @@ export async function generateProposalPdf(
     generatedAt: options.generatedAt ?? new Date(),
     isCustomized: options.isCustomized ?? !!result.tuned,
     projectId: options.projectId,
+    variant: options.variant ?? "standard",
   };
 
   const buffer = await renderToBuffer(

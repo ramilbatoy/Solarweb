@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { serializeAccessory } from "@/lib/admin/serialize-product";
 import { catalogSku } from "@/lib/catalog/normalize";
+import type { Prisma } from "@prisma/client";
 
 const schema = z.object({
   name: z.string().min(1),
@@ -13,6 +14,8 @@ const schema = z.object({
   cableType: z.string().optional(),
   sizeGauge: z.string().optional(),
   length: z.string().optional(),
+  specs: z.record(z.unknown()).optional(),
+  specsJson: z.string().optional(),
   sellingPrice: z.number().positive(),
   supplierPrice: z.number().min(0).default(0),
   supplier: z.string().optional(),
@@ -31,10 +34,20 @@ export async function POST(request: Request) {
   if (gate.error) return gate.error;
   try {
     const body = schema.parse(await request.json());
+    const { specsJson, specs, ...rest } = body;
+    let nextSpecs = specs ?? {};
+    if (!specs && specsJson) {
+      const parsed = JSON.parse(specsJson) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return NextResponse.json({ error: "specsJson must be a JSON object" }, { status: 400 });
+      }
+      nextSpecs = parsed as Record<string, unknown>;
+    }
     const row = await prisma.cable.create({
       data: {
-        ...body,
+        ...rest,
         description: body.description ?? body.name,
+        specs: nextSpecs as Prisma.InputJsonValue,
         sku: catalogSku(["cable", body.name, body.uom, body.supplier]),
       },
     });

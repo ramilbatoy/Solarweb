@@ -3,6 +3,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { requireAdmin } from "@/lib/admin/require-admin";
 import { serializeAccessory } from "@/lib/admin/serialize-product";
+import type { Prisma } from "@prisma/client";
 
 const schema = z.object({
   name: z.string().min(1).optional(),
@@ -10,6 +11,8 @@ const schema = z.object({
   description: z.string().optional(),
   uom: z.string().optional(),
   kitType: z.string().optional(),
+  specs: z.record(z.unknown()).optional(),
+  specsJson: z.string().optional(),
   sellingPrice: z.number().positive().optional(),
   supplierPrice: z.number().min(0).optional(),
   supplier: z.string().optional(),
@@ -25,7 +28,19 @@ export async function PATCH(
   const { id } = await params;
   try {
     const body = schema.parse(await request.json());
-    const row = await prisma.mountingKit.update({ where: { id }, data: body });
+    const { specsJson, specs, ...rest } = body;
+    let nextSpecs = specs;
+    if (!nextSpecs && specsJson) {
+      const parsed = JSON.parse(specsJson) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        return NextResponse.json({ error: "specsJson must be a JSON object" }, { status: 400 });
+      }
+      nextSpecs = parsed as Record<string, unknown>;
+    }
+    const row = await prisma.mountingKit.update({
+      where: { id },
+      data: { ...rest, ...(nextSpecs ? { specs: nextSpecs as Prisma.InputJsonValue } : {}) },
+    });
     return NextResponse.json(serializeAccessory(row));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Update failed";

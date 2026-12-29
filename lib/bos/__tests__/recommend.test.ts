@@ -460,4 +460,142 @@ describe("runEstimate BOS integration", () => {
       expect(r.lines.find((l) => l.role === "ac-breaker")).toBeTruthy();
     }
   });
+
+  it("uses cold-temperature Voc for the array voltage limit", () => {
+    const { strings, warnings } = calculatePVStrings({
+      panel,
+      panelCount: 12,
+      inverter: hybrid,
+      systemKw: 6.6,
+      minAmbientTempC: 15,
+    });
+    expect(strings.vocColdString).toBeGreaterThan(strings.vocString);
+    expect(strings.maxArrayVoltage).toBe(strings.vocColdString);
+    expect(warnings.some((w) => w.code === "cold-voc-estimated")).toBe(true);
+  });
+
+  it("lengthens rails when modules are mounted landscape", () => {
+    const portrait = generateBOSRecommendations({
+      panel,
+      panelCount: 6,
+      inverter: hybrid,
+      systemKw: 3.3,
+      roofType: "METAL",
+      accessories: ACCESSORY_FALLBACK,
+      inputs: { panelOrientation: "portrait", panelsPerRow: 6 },
+    });
+    const landscape = generateBOSRecommendations({
+      panel,
+      panelCount: 6,
+      inverter: hybrid,
+      systemKw: 3.3,
+      roofType: "METAL",
+      accessories: ACCESSORY_FALLBACK,
+      inputs: { panelOrientation: "landscape", panelsPerRow: 6 },
+    });
+    const railP = portrait.lines.find((l) => l.role === "rail")!;
+    const railL = landscape.lines.find((l) => l.role === "rail")!;
+    expect(railL.quantity).toBeGreaterThan(railP.quantity);
+    expect(portrait.lines.find((l) => l.role === "mid-clamp")!.quantity).toBe((6 - 1) * 2);
+    expect(portrait.lines.find((l) => l.role === "end-clamp")!.quantity).toBe(4);
+    expect(landscape.lines.find((l) => l.role === "roof-hook")!.quantity).toBeGreaterThan(
+      portrait.lines.find((l) => l.role === "roof-hook")!.quantity
+    );
+  });
+
+  it("counts L-feet per rail from row length and roof spacing", () => {
+    const r = generateBOSRecommendations({
+      panel,
+      panelCount: 6,
+      inverter: hybrid,
+      systemKw: 3.3,
+      roofType: "METAL",
+      accessories: ACCESSORY_FALLBACK,
+      inputs: { panelOrientation: "portrait", panelsPerRow: 6 },
+    });
+    const widthM = 1.134;
+    const rowLength = 6 * widthM + 5 * 0.02 + 2 * 0.05;
+    const perRail = Math.ceil(rowLength / 1.2 - 1e-9) + 1;
+    expect(r.lines.find((l) => l.role === "roof-hook")!.quantity).toBe(perRail * 2);
+  });
+
+  it("prices mid clamps, end clamps, and L-feet from catalog products", () => {
+    const accessories = [
+      ...ACCESSORY_FALLBACK,
+      {
+        id: "acc-mid-clamp",
+        source: "mounting" as const,
+        name: "Mid Clamp",
+        sku: "mounting|mid clamp|pcs",
+        uom: "pcs",
+        sellingPrice: 67.5,
+        kitType: "clamp",
+      },
+      {
+        id: "acc-end-clamp",
+        source: "mounting" as const,
+        name: "End Clamp",
+        sku: "mounting|end clamp|pcs",
+        uom: "pcs",
+        sellingPrice: 67.5,
+        kitType: "clamp",
+      },
+      {
+        id: "acc-l-foot",
+        source: "mounting" as const,
+        name: "L-Foot",
+        sku: "mounting|l foot|pcs",
+        uom: "pcs",
+        sellingPrice: 102,
+        kitType: "bracket",
+      },
+    ];
+    const r = generateBOSRecommendations({
+      panel,
+      panelCount: 10,
+      inverter: hybrid,
+      systemKw: 5.5,
+      roofType: "METAL",
+      accessories,
+      inputs: { panelsPerRow: 6 },
+    });
+    const mid = r.lines.find((l) => l.role === "mid-clamp")!;
+    const end = r.lines.find((l) => l.role === "end-clamp")!;
+    const foot = r.lines.find((l) => l.role === "roof-hook")!;
+    // 6 + 4 panels: mid = (5+3)*2 = 16; end = 4*2 rows = 8
+    expect(mid.quantity).toBe(16);
+    expect(end.quantity).toBe(8);
+    expect(mid.productName).toBe("Mid Clamp");
+    expect(end.productName).toBe("End Clamp");
+    expect(foot.productName).toBe("L-Foot");
+    expect(mid.unitPrice).toBe(67.5);
+    expect(r.warnings.some((w) => w.code === "missing-mid-clamp")).toBe(false);
+    expect(r.warnings.some((w) => w.code === "missing-roof-attachment")).toBe(false);
+  });
+
+  it("flags missing AC isolator and RCD instead of inventing products", () => {
+    const r = bosFor(10, gt);
+    expect(r.lines.some((l) => l.role === "ac-isolator")).toBe(false);
+    expect(r.warnings.some((w) => w.code === "missing-ac-isolator")).toBe(true);
+    expect(r.warnings.some((w) => w.code === "missing-rcd")).toBe(true);
+    expect(r.warnings.some((w) => w.code === "mounting-structural-verification")).toBe(true);
+  });
+
+  it("covers hybrid, multi-inverter, and tile-roof configurations", () => {
+    const hybridCase = bosFor(12, hybrid);
+    expect(hybridCase.strings.stringCount).toBeGreaterThan(0);
+    expect(hybridCase.sellingTotal).toBeGreaterThan(0);
+
+    const multi = generateBOSRecommendations({
+      panel,
+      panelCount: 24,
+      inverter: hybrid,
+      systemKw: 13.2,
+      roofType: "TILE",
+      accessories: ACCESSORY_FALLBACK,
+      inputs: { inverterCount: 2, panelsPerRow: 6 },
+    });
+    expect(multi.lines.find((l) => l.role === "ac-breaker")!.quantity).toBe(2);
+    expect(multi.warnings.some((w) => w.code === "mounting-structural-verification")).toBe(true);
+  });
 });

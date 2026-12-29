@@ -1,5 +1,9 @@
 export type BosLineOrigin = "AUTO" | "AUTO_MODIFIED" | "MANUAL";
 
+export type BosPanelOrientation = "portrait" | "landscape";
+
+export type BosCompatibilityStatus = "compatible" | "incompatible" | "unverified";
+
 export type BosCategory =
   | "mounting"
   | "dc_wiring"
@@ -34,6 +38,10 @@ export interface BosInputs {
   /** Panels assumed per rail row when no layout is stored. */
   panelsPerRow: number;
   inverterCount: number;
+  /** Portrait uses the short side along the rail; landscape uses the long side. */
+  panelOrientation?: BosPanelOrientation;
+  /** Site minimum ambient temperature for cold-Voc. Omit to use the documented estimate. */
+  minAmbientTempC?: number;
   /** AUTO line ids the user removed on this proposal. Recalc will not restore them. */
   suppressedRoles?: string[];
 }
@@ -66,6 +74,8 @@ export interface BosLine {
   suggestedProductId?: string | null;
   suggestedProductName?: string;
   suggestedReason?: string;
+  compatibilityStatus?: BosCompatibilityStatus;
+  verificationRequired?: boolean;
 }
 
 export interface StringArrangement {
@@ -75,6 +85,8 @@ export interface StringArrangement {
   mpptCount: number;
   stringsPerMppt: number;
   vocString: number;
+  /** Cold-temperature string Voc used for inverter max-DC checks. */
+  vocColdString: number;
   vmpString: number;
   iscString: number;
   impString: number;

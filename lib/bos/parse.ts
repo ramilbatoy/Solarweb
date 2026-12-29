@@ -31,6 +31,9 @@ export interface ParsedAccessory {
     | "dc-spd"
     | "ac-spd"
     | "isolator"
+    | "ac-isolator"
+    | "rcd"
+    | "rcbo"
     | "combiner"
     | "grounding-clip"
     | "grounding-lug"
@@ -182,6 +185,9 @@ function kindOf(
   // Isolators/disconnects must be classified before MC4: a PV isolation switch
   // can carry "MC4" in its name (e.g. "PV Isolation Switch ... E2 MC4") but is a
   // DC disconnect, not a connector.
+  if (/rcbo/i.test(name)) return "rcbo";
+  if (/\brcd\b|residual current/i.test(name)) return "rcd";
+  if (/ac isolat|ac disconnect/i.test(name)) return "ac-isolator";
   if (/isolat|disconnect|pv isolation/i.test(name)) return "isolator";
   if (/combiner/i.test(name)) return "combiner";
   if (/t-branch|t branch/i.test(name)) return "t-branch";

@@ -15,7 +15,7 @@ interface ResultsActionsProps {
 
 export function ResultsActions({ result, projectId, isCustomized = false }: ResultsActionsProps) {
   const { data: session } = useSession();
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState<"standard" | "client" | null>(null);
 
   const handlePrint = () => window.print();
 
@@ -28,8 +28,8 @@ export function ResultsActions({ result, projectId, isCustomized = false }: Resu
     }
   };
 
-  const handlePdf = async () => {
-    setDownloading(true);
+  const handlePdf = async (variant: "standard" | "client" = "standard") => {
+    setDownloading(variant);
     try {
       const res = await fetch(`/api/v1/reports/${projectId}`, {
         method: "POST",
@@ -37,6 +37,7 @@ export function ResultsActions({ result, projectId, isCustomized = false }: Resu
         body: JSON.stringify({
           results: result,
           isCustomized: isCustomized || !!result.tuned,
+          variant,
         }),
       });
       if (!res.ok) {
@@ -47,13 +48,16 @@ export function ResultsActions({ result, projectId, isCustomized = false }: Resu
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `solar-proposal-${projectId.slice(0, 8)}.pdf`;
+      a.download =
+        variant === "client"
+          ? `solar-proposal-client-${projectId.slice(0, 8)}.pdf`
+          : `solar-proposal-${projectId.slice(0, 8)}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
       handlePrint();
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   };
 
@@ -62,14 +66,25 @@ export function ResultsActions({ result, projectId, isCustomized = false }: Resu
       <Button variant="outline" size="sm" onClick={handlePrint}>
         <Printer className="h-4 w-4" /> Print
       </Button>
-      <Button variant="outline" size="sm" onClick={handlePdf} disabled={downloading}>
-        {downloading ? (
+      <Button variant="outline" size="sm" onClick={() => handlePdf("standard")} disabled={!!downloading}>
+        {downloading === "standard" ? (
           <>
             <Loader2 className="h-4 w-4 animate-spin" /> PDF…
           </>
         ) : (
           <>
             <Download className="h-4 w-4" /> PDF
+          </>
+        )}
+      </Button>
+      <Button variant="outline" size="sm" onClick={() => handlePdf("client")} disabled={!!downloading}>
+        {downloading === "client" ? (
+          <>
+            <Loader2 className="h-4 w-4 animate-spin" /> PDF Client…
+          </>
+        ) : (
+          <>
+            <Download className="h-4 w-4" /> PDF Client
           </>
         )}
       </Button>

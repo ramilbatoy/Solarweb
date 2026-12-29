@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { BosAccessoryRef, BosLine, BosInputs, EstimateResult } from "@/types";
-import { BOS_CATEGORY_LABEL, BOS_CATEGORY_ORDER } from "@/lib/bos/recommend";
+import { BOS_DISPLAY_GROUPS, bosDisplayGroupId } from "@/lib/bos/recommend";
 import { parseAccessory } from "@/lib/bos/parse";
 import { formatCurrency } from "@/utils/format";
 import { Badge } from "@/components/ui/badge";
@@ -64,6 +64,8 @@ const ROLE_KINDS: Record<string, string[]> = {
   "grounding-lug": ["grounding-lug"],
   "grounding-rod": ["grounding-rod"],
   "earth-cable": ["earth-cable", "ac-cable"],
+  "ac-isolator": ["ac-isolator"],
+  rcd: ["rcd", "rcbo"],
 };
 
 export function BosRecommendationPanel({
@@ -86,10 +88,9 @@ export function BosRecommendationPanel({
   const strings = bos?.strings;
 
   const grouped = useMemo(() => {
-    return BOS_CATEGORY_ORDER.map((category) => ({
-      category,
-      label: BOS_CATEGORY_LABEL[category],
-      lines: lines.filter((l) => l.category === category),
+    return BOS_DISPLAY_GROUPS.map((group) => ({
+      ...group,
+      lines: lines.filter((l) => bosDisplayGroupId(l) === group.id),
     })).filter((g) => g.lines.length > 0);
   }, [lines]);
 
@@ -104,9 +105,9 @@ export function BosRecommendationPanel({
         <AccordionTrigger className="px-6 py-4 hover:no-underline">
           <span className="flex min-w-0 flex-1 items-center justify-between gap-4 pr-3 text-left">
             <span className="min-w-0">
-              <span className="block text-lg font-semibold">Mounting / Wiring / Protection</span>
+              <span className="block text-lg font-semibold">Additional Components & Protection</span>
               <span className="mt-0.5 block text-sm font-normal text-muted-foreground">
-                Suggested from this proposal&apos;s array and inverter
+                Mounting, accessories, and DC/AC protection from this proposal&apos;s array and inverter
                 {warnings.length > 0
                   ? ` · ${warnings.length} warning${warnings.length === 1 ? "" : "s"}`
                   : ""}
@@ -136,9 +137,10 @@ export function BosRecommendationPanel({
 
       {strings && (
         <p className="text-xs text-muted-foreground">
-          Strings: {strings.stringCount} × {strings.panelsPerString} modules · Voc{" "}
-          {strings.vocString.toFixed(0)} V · {strings.phase === 3 ? "3-phase" : "1-phase"}{" "}
-          {strings.acVoltage} V · inverter output {strings.acCurrent.toFixed(1)} A
+          Strings: {strings.stringCount} × {strings.panelsPerString} modules · STC Voc{" "}
+          {strings.vocString.toFixed(0)} V · cold Voc {(strings.vocColdString ?? strings.vocString).toFixed(0)} V ·{" "}
+          {strings.phase === 3 ? "3-phase" : "1-phase"} {strings.acVoltage} V · inverter output{" "}
+          {strings.acCurrent.toFixed(1)} A
         </p>
       )}
 
@@ -157,7 +159,7 @@ export function BosRecommendationPanel({
       )}
 
       {inputs && (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm space-y-1">
             <span className="text-muted-foreground">DC route (m, estimated)</span>
             <Input
@@ -209,15 +211,47 @@ export function BosRecommendationPanel({
               }
             />
           </label>
+          <label className="text-sm space-y-1">
+            <span className="text-muted-foreground">Panel orientation</span>
+            <Select
+              value={inputs.panelOrientation ?? "portrait"}
+              onValueChange={(value) =>
+                onBosInputs({ panelOrientation: value === "landscape" ? "landscape" : "portrait" })
+              }
+            >
+              <SelectTrigger className="h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="portrait">Portrait</SelectItem>
+                <SelectItem value="landscape">Landscape</SelectItem>
+              </SelectContent>
+            </Select>
+          </label>
+          <label className="text-sm space-y-1">
+            <span className="text-muted-foreground">Min. ambient temp (°C, estimated)</span>
+            <Input
+              inputMode="decimal"
+              className="h-9"
+              value={inputs.minAmbientTempC ?? 15}
+              onChange={(e) =>
+                onBosInputs({ minAmbientTempC: Math.max(-20, Math.min(40, Number(e.target.value) || 15)) })
+              }
+            />
+          </label>
         </div>
       )}
 
       <div className="space-y-6">
         {grouped.map((group) => (
-          <div key={group.category} className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {group.label}
-            </p>
+          <Accordion key={group.id} type="single" collapsible defaultValue={group.id} className="rounded-lg border">
+            <AccordionItem value={group.id} className="border-0">
+              <AccordionTrigger className="px-3 py-2 hover:no-underline">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  {group.label} · {group.lines.length}
+                </span>
+              </AccordionTrigger>
+              <AccordionContent className="px-0 pb-0">
             <div className="overflow-x-auto rounded-lg border">
               <table className="w-full text-sm">
                 <thead>
@@ -241,6 +275,16 @@ export function BosRecommendationPanel({
                           {line.estimated && (
                             <Badge variant="outline" className="text-[10px]">
                               Estimated
+                            </Badge>
+                          )}
+                          {line.compatibilityStatus === "incompatible" && (
+                            <Badge variant="outline" className="text-[10px] text-amber-700">
+                              Incompatible
+                            </Badge>
+                          )}
+                          {line.compatibilityStatus === "unverified" && (
+                            <Badge variant="outline" className="text-[10px]">
+                              Verify
                             </Badge>
                           )}
                         </div>
@@ -310,7 +354,9 @@ export function BosRecommendationPanel({
                 </tbody>
               </table>
             </div>
-          </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         ))}
       </div>
 

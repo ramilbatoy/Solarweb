@@ -7,6 +7,7 @@ import { defaultConstants, type EstimateConstants } from "@/lib/solar/estimate-c
 import type { ReferenceData } from "@/lib/solar/consumption";
 import type { EstimateResult, BosInputs, BosLine, BosAccessoryRef } from "@/types";
 import { defaultBosInputs } from "@/lib/bos/config";
+import { applyCompatibilityToLine } from "@/lib/bos/compatibility";
 import {
   NO_BATTERY,
   backupHoursFromResult,
@@ -293,22 +294,26 @@ export function useProposalConfig(baseResult: EstimateResult): UseProposalConfig
           bosLines: current.map((line) => {
             if (line.id !== id) return line;
             const unitPrice = product.sellingPrice;
-            return {
-              ...line,
-              productId: product.id,
-              productSource: product.source,
-              productName: product.name,
-              uom: product.uom,
-              unitPrice,
-              lineTotal: Math.round(line.quantity * unitPrice * 100) / 100,
-              origin: line.origin === "MANUAL" ? "MANUAL" : "AUTO_MODIFIED",
-              warning: undefined,
-            } satisfies BosLine;
+            return applyCompatibilityToLine(
+              {
+                ...line,
+                productId: product.id,
+                productSource: product.source,
+                productName: product.name,
+                uom: product.uom,
+                unitPrice,
+                lineTotal: Math.round(line.quantity * unitPrice * 100) / 100,
+                origin: line.origin === "MANUAL" ? "MANUAL" : "AUTO_MODIFIED",
+                warning: undefined,
+              },
+              product,
+              rawResult.bos?.strings
+            ) satisfies BosLine;
           }),
         };
       });
     },
-    [seedBosLines]
+    [seedBosLines, rawResult.bos?.strings]
   );
 
   const removeBosLine = useCallback(
@@ -598,7 +603,9 @@ export function useProposalConfig(baseResult: EstimateResult): UseProposalConfig
     config.bosInputs?.acRouteLengthM !== baseline.bosInputs?.acRouteLengthM ||
     config.bosInputs?.earthRouteLengthM !== baseline.bosInputs?.earthRouteLengthM ||
     config.bosInputs?.inverterCount !== baseline.bosInputs?.inverterCount ||
-    config.bosInputs?.panelsPerRow !== baseline.bosInputs?.panelsPerRow;
+    config.bosInputs?.panelsPerRow !== baseline.bosInputs?.panelsPerRow ||
+    config.bosInputs?.panelOrientation !== baseline.bosInputs?.panelOrientation ||
+    config.bosInputs?.minAmbientTempC !== baseline.bosInputs?.minAmbientTempC;
 
   return {
     catalog,

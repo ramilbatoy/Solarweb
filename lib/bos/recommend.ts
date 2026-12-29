@@ -26,6 +26,7 @@ import {
   pickCombiner,
   type IndexedAccessory,
 } from "@/lib/bos/match";
+import { applyCompatibilityToLine } from "@/lib/bos/compatibility";
 
 export interface BosEngineInput {
   panel: PanelRef;
@@ -51,13 +52,44 @@ function specNum(specs: Record<string, unknown> | undefined, keys: string[]): nu
 function panelElectrical(panel: PanelRef, config: BosConfig) {
   const specs = panel.specs;
   const w = panel.wattage || 550;
-  const voc = specNum(specs, ["voc", "Voc", "vocV"]) ?? (w >= 600 ? 52.2 : w >= 500 ? 49.6 : 41.5);
-  const vmp = specNum(specs, ["vmp", "Vmp", "vmpV"]) ?? voc * 0.84;
-  const isc = specNum(specs, ["isc", "Isc", "iscA"]) ?? Math.max(10, w / Math.max(vmp, 1) / 0.96);
+  const vocSpec = specNum(specs, ["voc", "Voc", "vocV"]);
+  const vmpSpec = specNum(specs, ["vmp", "Vmp", "vmpV"]);
+  const iscSpec = specNum(specs, ["isc", "Isc", "iscA"]);
+  const voc = vocSpec ?? (w >= 600 ? 52.2 : w >= 500 ? 49.6 : 41.5);
+  const vmp = vmpSpec ?? voc * 0.84;
+  const isc = iscSpec ?? Math.max(10, w / Math.max(vmp, 1) / 0.96);
   const imp = specNum(specs, ["imp", "Imp", "impA"]) ?? w / Math.max(vmp, 1);
   const maxFuse = specNum(specs, ["maxSeriesFuseA", "seriesFuseA"]) ?? config.defaultMaxSeriesFuseA;
   const widthM = specNum(specs, ["widthM", "width"]) ?? config.panelWidthM;
-  return { voc, vmp, isc, imp, maxFuse, widthM };
+  const lengthM = specNum(specs, ["lengthM", "length"]) ?? config.panelLengthM;
+  const vocTempCoeff = specNumSigned(specs, ["vocTempCoeff", "tempCoeffVoc"]) ?? config.defaultVocTempCoeffPerC;
+  return {
+    voc,
+    vmp,
+    isc,
+    imp,
+    maxFuse,
+    widthM,
+    lengthM,
+    vocTempCoeff,
+    estimatedElectrical: vocSpec == null || iscSpec == null || vmpSpec == null,
+    estimatedTempCoeff: specNumSigned(specs, ["vocTempCoeff", "tempCoeffVoc"]) == null,
+    estimatedDimensions:
+      specNum(specs, ["widthM", "width"]) == null || specNum(specs, ["lengthM", "length"]) == null,
+  };
+}
+
+function specNumSigned(specs: Record<string, unknown> | undefined, keys: string[]): number | null {
+  if (!specs) return null;
+  for (const key of keys) {
+    const v = specs[key];
+    if (typeof v === "number" && Number.isFinite(v) && v !== 0) return v;
+  }
+  return null;
+}
+
+function coldVocV(voc: number, tempCoeffPerC: number, minAmbientTempC: number): number {
+  return voc * (1 + tempCoeffPerC * (minAmbientTempC - 25));
 }
 
 function inverterElectrical(inverter: InverterRef, config: BosConfig) {
@@ -104,6 +136,7 @@ export function calculatePVStrings(params: {
   inverter: InverterRef;
   systemKw: number;
   inverterCount?: number;
+  minAmbientTempC?: number;
   config?: Partial<BosConfig>;
 }): { strings: StringArrangement; warnings: BosWarning[] } {
   const config = resolveBosConfig(params.config);
@@ -112,8 +145,34 @@ export function calculatePVStrings(params: {
   const invN = Math.max(1, Math.floor(params.inverterCount ?? 1));
   const panel = panelElectrical(params.panel, config);
   const inv = inverterElectrical(params.inverter, config);
+  const minTemp = params.minAmbientTempC ?? config.defaultMinAmbientTempC;
+  const vocCold = coldVocV(panel.voc, panel.vocTempCoeff, minTemp);
 
-  const maxSeries = Math.max(1, Math.floor((inv.maxDcVoltage * config.vocHeadroom) / panel.voc));
+  if (panel.estimatedElectrical) {
+    warnings.push({
+      code: "missing-panel-electrical-specs",
+      severity: "warning",
+      message:
+        "Panel Voc / Vmp / Isc are not in the catalog specs. String and protection sizing uses documented estimates and needs datasheet verification.",
+    });
+  }
+  if (panel.estimatedTempCoeff || params.minAmbientTempC == null) {
+    warnings.push({
+      code: "cold-voc-estimated",
+      severity: "warning",
+      message: `Cold Voc uses ${panel.estimatedTempCoeff ? "a default temperature coefficient" : "the module coefficient"} and ${params.minAmbientTempC == null ? `an estimated site minimum of ${minTemp} °C` : `${minTemp} °C`}. Confirm the site minimum temperature and module datasheet.`,
+    });
+  }
+  if (specNum(params.inverter.specs, ["maxDcVoltage", "maxVoc"]) == null) {
+    warnings.push({
+      code: "missing-inverter-dc-specs",
+      severity: "warning",
+      message:
+        "Inverter max DC voltage is not in the catalog specs. String limits use a phase-based estimate and need manufacturer verification.",
+    });
+  }
+
+  const maxSeries = Math.max(1, Math.floor((inv.maxDcVoltage * config.vocHeadroom) / vocCold));
   const minSeries = Math.max(1, Math.ceil(inv.mpptMinV / panel.vmp));
   let panelsPerString = Math.round(((inv.mpptMinV + inv.mpptMaxV) / 2) / panel.vmp);
   panelsPerString = Math.min(maxSeries, Math.max(minSeries, panelsPerString));
@@ -136,12 +195,13 @@ export function calculatePVStrings(params: {
   stringCount = Math.max(1, Math.ceil(count / panelsPerString));
 
   const vocString = panelsPerString * panel.voc;
+  const vocColdString = panelsPerString * vocCold;
   const vmpString = panelsPerString * panel.vmp;
-  if (vocString > inv.maxDcVoltage + 1e-6) {
+  if (vocColdString > inv.maxDcVoltage + 1e-6) {
     warnings.push({
       code: "string-voc-over-limit",
       severity: "error",
-      message: `String Voc ${vocString.toFixed(0)} V exceeds inverter max DC ${inv.maxDcVoltage} V (${panelsPerString} × ${panel.voc.toFixed(1)} V).`,
+      message: `Cold string Voc ${vocColdString.toFixed(0)} V exceeds inverter max DC ${inv.maxDcVoltage} V (${panelsPerString} × ${vocCold.toFixed(1)} V at ${minTemp} °C).`,
     });
   }
   if (vmpString < inv.mpptMinV - 1e-6 || vmpString > inv.mpptMaxV + 1e-6) {
@@ -194,10 +254,11 @@ export function calculatePVStrings(params: {
       mpptCount: mpptTotal,
       stringsPerMppt,
       vocString,
+      vocColdString,
       vmpString,
       iscString: panel.isc,
       impString: panel.imp,
-      maxArrayVoltage: vocString,
+      maxArrayVoltage: vocColdString,
       phase: inv.phase,
       acVoltage: inv.acVoltage,
       acCurrent,
@@ -266,6 +327,7 @@ export function calculateMountingRequirements(params: {
   panelCount: number;
   roofType: RoofType;
   panelsPerRow: number;
+  panelOrientation?: "portrait" | "landscape";
   index: IndexedAccessory[];
   config: BosConfig;
 }): { lines: BosLine[]; warnings: BosWarning[] } {
@@ -287,6 +349,22 @@ export function calculateMountingRequirements(params: {
   }
 
   const panel = panelElectrical(params.panel, params.config);
+  const orientation = params.panelOrientation ?? "portrait";
+  const alongRailM = orientation === "landscape" ? panel.lengthM : panel.widthM;
+  if (panel.estimatedDimensions) {
+    warnings.push({
+      code: "missing-panel-dimensions",
+      severity: "warning",
+      message:
+        "Panel length/width are not in the catalog specs. Rail length uses typical module dimensions and needs layout verification.",
+    });
+  }
+  warnings.push({
+    code: "mounting-structural-verification",
+    severity: "warning",
+    message:
+      "Rail span, roof capacity, and wind loading are not available for this proposal. Mounting quantities are a layout estimate and require engineering verification.",
+  });
   const perRow = Math.max(1, Math.min(params.panelCount, Math.floor(params.panelsPerRow)));
   const rowCount = Math.max(1, Math.ceil(params.panelCount / perRow));
   const lastRow = params.panelCount - perRow * (rowCount - 1);
@@ -294,62 +372,76 @@ export function calculateMountingRequirements(params: {
   for (let r = 0; r < rowCount; r++) {
     const n = r === rowCount - 1 ? lastRow : perRow;
     rowLengths.push(
-      n * panel.widthM + Math.max(0, n - 1) * params.config.panelGapM + 2 * params.config.railEndOverhangM
+      n * alongRailM + Math.max(0, n - 1) * params.config.panelGapM + 2 * params.config.railEndOverhangM
     );
   }
   const typicalRow = Math.max(...rowLengths);
   // Each panel row has `railsPerRow` independent rail runs (typically 2).
-  const runCount = rowCount * params.config.railsPerRow;
-  const railPlan = pickRailPlan(params.index, typicalRow, runCount);
+  const railsPerRow = params.config.railsPerRow;
+  const railPlan = pickRailPlan(params.index, typicalRow, railsPerRow);
 
   let mid = 0;
   let end = 0;
   for (let r = 0; r < rowCount; r++) {
     const n = r === rowCount - 1 ? lastRow : perRow;
-    mid += Math.max((n - 1) * 2, 0);
-    end += 4;
+    // Two-rail layout: shared mid clamps between adjacent modules, 4 end clamps per row.
+    mid += Math.max((n - 1) * railsPerRow, 0);
+    end += railsPerRow * 2;
   }
 
   const spacing = mountingSpacingM(params.roofType, params.config);
-  const totalRailLength = typicalRow * runCount;
-  const mountingPoints = Math.max(runCount, Math.ceil(totalRailLength / spacing));
+  let totalRailLength = 0;
+  let mountingPoints = 0;
+  for (const rowLen of rowLengths) {
+    totalRailLength += rowLen * railsPerRow;
+    // Each rail needs an attachment at both ends: ceil(length / spacing) + 1.
+    const perRail = Math.max(2, Math.ceil(rowLen / spacing - 1e-9) + 1);
+    mountingPoints += perRail * railsPerRow;
+  }
 
   const usedPlan = railPlan;
   if (!usedPlan) {
     warnings.push({
       code: "missing-rail",
       severity: "error",
-      message: `Need ~${(typicalRow * runCount).toFixed(1)} m of rail across ${rowCount} rows × ${params.config.railsPerRow} rails. No rail product in the catalog.`,
+      message: `Need ~${totalRailLength.toFixed(1)} m of rail across ${rowCount} rows × ${railsPerRow} rails. No rail product in the catalog.`,
     });
     lines.push(
       fromProduct(
         "rail",
         "mounting",
         null,
-        Math.ceil(typicalRow * runCount),
-        `${rowCount} rows × ${params.config.railsPerRow} rails × ${typicalRow.toFixed(2)} m row length.`,
+        Math.ceil(totalRailLength),
+        `${rowCount} rows × ${railsPerRow} rails. Total rail ${totalRailLength.toFixed(2)} m from actual row lengths.`,
         { uom: "m", productName: "Solar rail" }
       )
     );
   } else {
     const len = usedPlan.rail.parsed.lengthM ?? 0;
+    let totalSections = 0;
+    let totalSplices = 0;
+    for (const rowLen of rowLengths) {
+      const sectionsPerRun = Math.max(1, Math.ceil(rowLen / len - 1e-9));
+      totalSections += sectionsPerRun * railsPerRow;
+      totalSplices += Math.max(0, sectionsPerRun - 1) * railsPerRow;
+    }
     lines.push(
       fromProduct(
         "rail",
         "mounting",
         usedPlan.rail,
-        usedPlan.totalSections,
-        `${rowCount} rows × ${params.config.railsPerRow} rails. Row length ${typicalRow.toFixed(2)} m (${perRow} panels × ${panel.widthM} m + gaps + overhang). ${usedPlan.sectionsPerRow} × ${len} m sections per run.`
+        totalSections,
+        `${rowCount} rows × ${railsPerRow} rails. ${orientation} layout: longest row ${typicalRow.toFixed(2)} m (${perRow} panels × ${alongRailM} m + gaps + overhang). Rail sections follow each row length using ${len} m rails.`
       )
     );
-    if (usedPlan.totalSplices > 0) {
+    if (totalSplices > 0) {
       lines.push(
         fromProduct(
           "rail-splice",
           "mounting",
           pickFirst(params.index, "splice"),
-          usedPlan.totalSplices,
-          `${usedPlan.sectionsPerRow} sections − 1 independent run, × ${runCount} runs.`
+          totalSplices,
+          `Splices = (sections per run − 1) × ${railsPerRow} rails, summed across ${rowCount} rows = ${totalSplices}.`
         )
       );
     }
@@ -369,7 +461,7 @@ export function calculateMountingRequirements(params: {
       "mounting",
       midProduct,
       mid,
-      `${rowCount} rows: Σ (panels_in_row − 1) × 2 = ${mid}.`,
+      `${rowCount} rows: Σ (panels_in_row − 1) × ${railsPerRow} rails = ${mid}.`,
       { estimated: !midProduct }
     )
   );
@@ -387,16 +479,25 @@ export function calculateMountingRequirements(params: {
       "mounting",
       endProduct,
       end,
-      `4 end clamps × ${rowCount} rows = ${end}.`,
+      `${railsPerRow * 2} end clamps × ${rowCount} rows = ${end}.`,
       { estimated: !endProduct }
     )
   );
-  const foot = pickFirst(params.index, "l-foot") ?? pickFirst(params.index, "hook");
+  const preferHook = params.roofType === "TILE" || params.roofType === "PITCHED";
+  const foot = preferHook
+    ? pickFirst(params.index, "hook") ?? pickFirst(params.index, "l-foot")
+    : pickFirst(params.index, "l-foot") ?? pickFirst(params.index, "hook");
   if (!foot) {
     warnings.push({
       code: "missing-roof-attachment",
       severity: "warning",
       message: `Need ${mountingPoints} roof attachments (L-feet / hooks) but the catalog has none — priced as an editable estimate.`,
+    });
+  } else if (preferHook && foot.parsed.kind !== "hook") {
+    warnings.push({
+      code: "roof-attachment-fallback",
+      severity: "warning",
+      message: `${params.roofType.toLowerCase()} roofs usually use roof hooks. The catalog has none, so L-feet were selected and need installer confirmation.`,
     });
   }
   lines.push(
@@ -405,7 +506,7 @@ export function calculateMountingRequirements(params: {
       "mounting",
       foot,
       mountingPoints,
-      `ceil(total rail ${totalRailLength.toFixed(1)} m / ${spacing} m ${params.roofType.toLowerCase()} spacing) = ${mountingPoints}.`,
+      `Each rail: ceil(row length / ${spacing} m ${params.roofType.toLowerCase()} spacing) + 1, × ${railsPerRow} rails × ${rowCount} rows = ${mountingPoints}. Total rail ${totalRailLength.toFixed(1)} m.`,
       { productName: foot ? undefined : "Roof hook / L-foot", estimated: !foot }
     )
   );
@@ -558,7 +659,7 @@ export function calculateDCProtection(params: {
         "dc_protection",
         brk,
         1,
-        `Design DC current = ${strings.iscString.toFixed(1)} A Isc × ${strings.stringsPerMppt} parallel × ${config.dcCurrentDesignFactor} = ${strings.designDcCurrent.toFixed(1)} A. Next catalog rating selected; voltage ≥ ${strings.maxArrayVoltage.toFixed(0)} V string Voc.`,
+        `Design DC current = ${strings.iscString.toFixed(1)} A Isc × ${strings.stringsPerMppt} parallel × ${config.dcCurrentDesignFactor} = ${strings.designDcCurrent.toFixed(1)} A. Next catalog rating selected; voltage ≥ ${strings.maxArrayVoltage.toFixed(0)} V cold string Voc.`,
         { productName: `${Math.ceil(strings.designDcCurrent)}A 2P DC breaker` }
       )
     );
@@ -579,7 +680,7 @@ export function calculateDCProtection(params: {
         "dc_protection",
         spd,
         1,
-        `Array max Voc ${strings.maxArrayVoltage.toFixed(0)} V. SPD voltage rating must be ≥ that value.`,
+        `Cold array Voc ${strings.maxArrayVoltage.toFixed(0)} V. SPD voltage rating must be ≥ that value.`,
         { productName: "DC SPD" }
       )
     );
@@ -726,6 +827,53 @@ export function calculateACProtection(params: {
       )
     );
   }
+
+  const acIsolator = pickNextCurrent(index, strings.designAcCurrent, {
+    kind: "ac-isolator",
+    minVoltageV: strings.acVoltage,
+    poles,
+  }) ?? pickFirst(index, "ac-isolator");
+  if (acIsolator) {
+    lines.push(
+      fromProduct(
+        "ac-isolator",
+        "ac_protection",
+        acIsolator,
+        Math.max(1, params.inverterCount),
+        `Lockable AC disconnect sized at or above ${strings.designAcCurrent.toFixed(1)} A design current.`
+      )
+    );
+  } else {
+    warnings.push({
+      code: "missing-ac-isolator",
+      severity: "warning",
+      message:
+        "No AC isolator is in the catalog. A lockable AC disconnect is typically required and must be added after product verification.",
+    });
+  }
+
+  const rcd =
+    pickNextCurrent(index, strings.designAcCurrent, { kind: "rcbo", minVoltageV: strings.acVoltage }) ??
+    pickNextCurrent(index, strings.designAcCurrent, { kind: "rcd", minVoltageV: strings.acVoltage });
+  if (rcd) {
+    lines.push(
+      fromProduct(
+        "rcd",
+        "ac_protection",
+        rcd,
+        1,
+        `Residual-current protection at or above ${strings.designAcCurrent.toFixed(1)} A. Confirm whether the local utility / PEC requires RCD or RCBO on this circuit.`
+      )
+    );
+  } else {
+    warnings.push({
+      code: "missing-rcd",
+      severity: "warning",
+      message:
+        "No RCD/RCBO is in the catalog. Residual-current protection may be required and needs manual confirmation.",
+    });
+  }
+
   return { lines, warnings };
 }
 
@@ -848,6 +996,7 @@ export function generateBOSRecommendations(params: BosEngineInput): BosRecommend
     inverter: params.inverter,
     systemKw: params.systemKw,
     inverterCount: inputs.inverterCount,
+    minAmbientTempC: inputs.minAmbientTempC,
     config,
   });
   warnings.push(...stringWarnings);
@@ -857,6 +1006,7 @@ export function generateBOSRecommendations(params: BosEngineInput): BosRecommend
     panelCount: params.panelCount,
     roofType: params.roofType,
     panelsPerRow: inputs.panelsPerRow,
+    panelOrientation: inputs.panelOrientation,
     index,
     config,
   });
@@ -899,7 +1049,11 @@ export function generateBOSRecommendations(params: BosEngineInput): BosRecommend
     return !suppressed.has(l.id) && !suppressed.has(l.role);
   });
 
-  const lines = mergeBosLines(generated, params.previousLines);
+  const accessoryById = new Map((params.accessories ?? []).map((item) => [item.id, item]));
+  const lines = mergeBosLines(generated, params.previousLines).map((line) => {
+    const product = line.productId ? accessoryById.get(line.productId) ?? null : null;
+    return applyCompatibilityToLine(line, product, strings);
+  });
   const sellingTotal = Math.round(lines.reduce((sum, l) => sum + l.lineTotal, 0) * 100) / 100;
 
   return { inputs, lines, warnings, strings, sellingTotal };
@@ -924,3 +1078,33 @@ export const BOS_CATEGORY_ORDER: BosCategory[] = [
   "grounding",
   "other",
 ];
+
+export const BOS_DISPLAY_GROUPS: { id: string; label: string; roles?: string[]; categories?: BosCategory[] }[] = [
+  {
+    id: "mounting-system",
+    label: "Mounting System",
+    roles: ["mounting-kit", "rail", "rail-splice", "mid-clamp", "end-clamp", "roof-hook"],
+  },
+  {
+    id: "mounting-accessories",
+    label: "Mounting Accessories",
+    roles: ["grounding-clip", "grounding-lug"],
+  },
+  { id: "dc-protection", label: "DC Protection", categories: ["dc_protection"] },
+  { id: "ac-protection", label: "AC Protection", categories: ["ac_protection"] },
+  {
+    id: "electrical-accessories",
+    label: "Electrical Accessories",
+    categories: ["dc_wiring", "ac_wiring", "grounding", "other"],
+  },
+];
+
+export function bosDisplayGroupId(line: BosLine): string {
+  for (const group of BOS_DISPLAY_GROUPS) {
+    if (group.roles?.includes(line.role)) return group.id;
+  }
+  for (const group of BOS_DISPLAY_GROUPS) {
+    if (group.categories?.includes(line.category) && !group.roles) return group.id;
+  }
+  return "electrical-accessories";
+}

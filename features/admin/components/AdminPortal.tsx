@@ -68,6 +68,11 @@ type AccessoryRow = {
   id: string;
   name: string;
   uom: string;
+  kitType?: string | null;
+  cableType?: string | null;
+  sizeGauge?: string | null;
+  description?: string;
+  specs?: Record<string, unknown>;
   sellingPrice: number;
   supplierPrice: number;
   isActive: boolean;
@@ -341,7 +346,15 @@ export function AdminPortal() {
               columns={["name", "uom", "sellingPrice", "supplierPrice", "isActive"]}
               onRefresh={loadAll}
               endpoint="/api/v1/admin/mounting-kits"
-              emptyForm={{ name: "", uom: "pcs", sellingPrice: 100, supplierPrice: 0 }}
+              emptyForm={{
+                name: "",
+                uom: "pcs",
+                kitType: "accessory",
+                description: "",
+                specsJson: "{}",
+                sellingPrice: 100,
+                supplierPrice: 0,
+              }}
               renderRow={(k) => (
                 <>
                   <td className="p-3">{k.name}</td>
@@ -366,7 +379,16 @@ export function AdminPortal() {
               columns={["name", "uom", "sellingPrice", "supplierPrice", "isActive"]}
               onRefresh={loadAll}
               endpoint="/api/v1/admin/cables"
-              emptyForm={{ name: "", uom: "pcs", sellingPrice: 100, supplierPrice: 0 }}
+              emptyForm={{
+                name: "",
+                uom: "pcs",
+                cableType: "accessory",
+                sizeGauge: "",
+                description: "",
+                specsJson: "{}",
+                sellingPrice: 100,
+                supplierPrice: 0,
+              }}
               renderRow={(k) => (
                 <>
                   <td className="p-3">{k.name}</td>
@@ -476,6 +498,10 @@ function ProductSection<T extends { id: string }>({
     setAdding(true);
     const next: Record<string, string | number> = {};
     for (const key of Object.keys(emptyForm)) {
+      if (key === "specsJson") {
+        next[key] = JSON.stringify((row as { specs?: unknown }).specs ?? {});
+        continue;
+      }
       next[key] = (row as Record<string, unknown>)[key] as string | number;
     }
     setForm(next);

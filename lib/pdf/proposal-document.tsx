@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import React, { type ReactNode } from "react";
 import {
   Document,
   Page,
@@ -166,6 +166,7 @@ export function ProposalDocument({
     formatKwh,
     formatYears,
   });
+  const isClientPdf = meta.variant === "client";
 
   return (
     <Document>
@@ -179,14 +180,14 @@ export function ProposalDocument({
             Generated {generated}
             {meta.projectId ? ` · Ref ${meta.projectId.slice(0, 8)}` : ""}
           </PdfText>
-          {meta.isCustomized || result.tuned ? (
+          {isClientPdf ? null : meta.isCustomized || result.tuned ? (
             <PdfText style={styles.badge}>CUSTOMIZED CONFIGURATION</PdfText>
           ) : (
             <PdfText style={styles.badgeMuted}>{proposalStatusLine(meta, result)}</PdfText>
           )}
         </View>
 
-        {clientSnapshot ? (
+        {!isClientPdf && clientSnapshot ? (
           <View style={styles.snapshot} wrap={false}>
             <PdfText style={styles.snapshotTitle}>Client Proposal Snapshot</PdfText>
             {clientSnapshot.map((row) => (
@@ -197,35 +198,41 @@ export function ProposalDocument({
 
         <View style={styles.section}>
           <PdfText style={styles.sectionTitle}>Your Requirements</PdfText>
-          <Row label="Consumption" value={consumptionLabel(result)} />
+          {isClientPdf ? null : <Row label="Consumption" value={consumptionLabel(result)} />}
           <Row label="System type" value={proposalSystemTypeLabel(result)} />
-          <Row label="Battery preference" value={proposalBatteryPreferenceLabel(result)} />
-          {result.inputs.budgetMax != null && (
+          {isClientPdf ? null : (
+            <Row label="Battery preference" value={proposalBatteryPreferenceLabel(result)} />
+          )}
+          {!isClientPdf && result.inputs.budgetMax != null && (
             <Row label="Budget target" value={formatCurrency(result.inputs.budgetMax)} />
           )}
         </View>
 
         <View style={styles.section}>
           <PdfText style={styles.sectionTitle}>System Summary</PdfText>
-          <Row label="System size" value={formatKw(result.systemSizeKw)} />
+          {isClientPdf ? null : <Row label="System size" value={formatKw(result.systemSizeKw)} />}
           <Row label="Panel count" value={`${result.panelCount} panels`} />
           <Row label="System voltage" value={`${result.systemVoltage}V`} />
-          <Row label="Daily production" value={formatKwh(result.production.dailyKwh)} />
-          {backupHrs != null && (
+          {isClientPdf ? null : (
+            <Row label="Daily production" value={formatKwh(result.production.dailyKwh)} />
+          )}
+          {!isClientPdf && backupHrs != null && (
             <Row label="Est. backup" value={`~${backupHrs} hours at average load`} />
           )}
         </View>
 
         <View style={styles.section}>
           <PdfText style={styles.sectionTitle}>Bill of Materials</PdfText>
-          <PdfText style={styles.note}>
-            Unit prices are catalog SRP. Line totals match the hardware rows in the cost breakdown.
-          </PdfText>
+          {isClientPdf ? null : (
+            <PdfText style={styles.note}>
+              Unit prices are catalog SRP. Line totals match the hardware rows in the cost breakdown.
+            </PdfText>
+          )}
           <View style={styles.tableHeader}>
             <PdfText style={[styles.th, styles.colItem]}>Item</PdfText>
             <PdfText style={[styles.th, styles.colQty]}>Qty</PdfText>
-            <PdfText style={[styles.th, styles.colUnit]}>SRP</PdfText>
-            <PdfText style={[styles.th, styles.colTotal]}>Total</PdfText>
+            {isClientPdf ? null : <PdfText style={[styles.th, styles.colUnit]}>SRP</PdfText>}
+            {isClientPdf ? null : <PdfText style={[styles.th, styles.colTotal]}>Total</PdfText>}
           </View>
           {costs.lines.map((line) => (
             <View key={line.id} style={styles.tableRow} wrap={false}>
@@ -233,34 +240,42 @@ export function ProposalDocument({
                 <PdfText style={styles.product}>{line.title}</PdfText>
                 <PdfText style={styles.specs}>{line.product}</PdfText>
                 <PdfText style={styles.specs}>{line.specs}</PdfText>
-                {line.quotedLineTotal !== line.catalogLineTotal && (
+                {!isClientPdf && line.quotedLineTotal !== line.catalogLineTotal && (
                   <PdfText style={styles.subnote}>
                     List price {formatCurrency(line.catalogLineTotal)}
                   </PdfText>
                 )}
               </View>
               <PdfText style={styles.colQty}>{line.quantity}</PdfText>
-              <PdfText style={styles.colUnit}>{formatCurrency(line.unitPrice)}</PdfText>
-              <PdfText style={[styles.colTotal, styles.product]}>
-                {formatCurrency(line.quotedLineTotal)}
-              </PdfText>
+              {isClientPdf ? null : (
+                <PdfText style={styles.colUnit}>{formatCurrency(line.unitPrice)}</PdfText>
+              )}
+              {isClientPdf ? null : (
+                <PdfText style={[styles.colTotal, styles.product]}>
+                  {formatCurrency(line.quotedLineTotal)}
+                </PdfText>
+              )}
             </View>
           ))}
           <View style={styles.bomFoot}>
-            <View style={styles.bomFootRow}>
-              <PdfText style={styles.label}>Hardware subtotal</PdfText>
-              <PdfText style={styles.product}>{formatCurrency(costs.quotedHardwareSubtotal)}</PdfText>
-            </View>
-            {costs.isBudgetAdjusted && (
+            {isClientPdf ? null : (
+              <View style={styles.bomFootRow}>
+                <PdfText style={styles.label}>Hardware subtotal</PdfText>
+                <PdfText style={styles.product}>{formatCurrency(costs.quotedHardwareSubtotal)}</PdfText>
+              </View>
+            )}
+            {!isClientPdf && costs.isBudgetAdjusted && (
               <View style={styles.bomFootRow}>
                 <PdfText style={styles.subnote}>Catalog SRP subtotal (reference)</PdfText>
                 <PdfText style={styles.subnote}>{formatCurrency(costs.catalogHardwareSubtotal)}</PdfText>
               </View>
             )}
-            <View style={styles.bomFootRow}>
-              <PdfText style={styles.label}>Installation &amp; BOS</PdfText>
-              <PdfText style={styles.value}>{formatCurrency(costs.installationSubtotal)}</PdfText>
-            </View>
+            {isClientPdf ? null : (
+              <View style={styles.bomFootRow}>
+                <PdfText style={styles.label}>Installation &amp; BOS</PdfText>
+                <PdfText style={styles.value}>{formatCurrency(costs.installationSubtotal)}</PdfText>
+              </View>
+            )}
             <View style={styles.bomFootRow}>
               <PdfText style={styles.label}>Total installed cost</PdfText>
               <PdfText style={[styles.product, { fontSize: 11 }]}>
@@ -270,9 +285,10 @@ export function ProposalDocument({
           </View>
         </View>
 
-        <PdfText style={styles.footer}>Page 1 of 2</PdfText>
+        <PdfText style={styles.footer}>{isClientPdf ? "Page 1 · solarweb.ph" : "Page 1 of 2"}</PdfText>
       </Page>
 
+      {isClientPdf ? null : (
       <Page size="A4" style={styles.page}>
         <Image src={proposalLogoFilePath()} style={styles.logo} />
         <View style={styles.section}>
@@ -375,6 +391,7 @@ export function ProposalDocument({
         </PdfText>
         <PdfText style={styles.footer}>Page 2 of 2 · solarweb.ph</PdfText>
       </Page>
+      )}
     </Document>
   );
 }

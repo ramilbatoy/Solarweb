@@ -36,6 +36,13 @@ describe("parseAccessory", () => {
   it("does not treat wrenches as clamps", () => {
     expect(parseAccessory(acc("Mid Clamp Wrench", { kitType: "clamp" })).kind).toBe("tool");
     expect(parseAccessory(acc("End Clamp Wrench", { kitType: "clamp" })).isTool).toBe(true);
+    expect(parseAccessory(acc("L-Foot Wrench", { kitType: "bracket" })).kind).toBe("tool");
+  });
+
+  it("classifies installable mid clamps, end clamps, and L-feet", () => {
+    expect(parseAccessory(acc("Mid Clamp", { source: "mounting", kitType: "clamp" })).kind).toBe("mid-clamp");
+    expect(parseAccessory(acc("End Clamp", { source: "mounting", kitType: "clamp" })).kind).toBe("end-clamp");
+    expect(parseAccessory(acc("L-Foot", { source: "mounting", kitType: "bracket" })).kind).toBe("l-foot");
   });
 
   it("parses multi-rating DC MCBs", () => {
@@ -86,5 +93,11 @@ describe("parseAccessory", () => {
   it("still classifies a plain MC4 connector as mc4", () => {
     expect(parseAccessory(acc("MC4-1000V")).kind).toBe("mc4");
     expect(parseAccessory(acc("MC-4 1500V 30A Black")).kind).toBe("mc4");
+  });
+
+  it("classifies AC isolators and residual-current devices", () => {
+    expect(parseAccessory(acc("AC Isolator 40A 2P")).kind).toBe("ac-isolator");
+    expect(parseAccessory(acc("RCBO 40A 2P")).kind).toBe("rcbo");
+    expect(parseAccessory(acc("RCD 40A 30mA")).kind).toBe("rcd");
   });
 });

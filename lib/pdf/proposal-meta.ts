@@ -4,10 +4,13 @@ import { systemTypeLabel, inverterTypeCategory } from "@/lib/solar/inverter-type
 import { BOS_CATEGORY_LABEL, BOS_CATEGORY_ORDER } from "@/lib/bos/recommend";
 import type { BosLine } from "@/types/bos";
 
+export type ProposalPdfVariant = "standard" | "client";
+
 export interface ProposalPdfMeta {
   generatedAt: Date;
   isCustomized: boolean;
   projectId?: string;
+  variant?: ProposalPdfVariant;
 }
 
 export function batteryPreferenceLabel(pref: EstimateResult["inputs"]["batteryPreference"]): string {

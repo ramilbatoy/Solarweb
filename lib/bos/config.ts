@@ -38,6 +38,16 @@ export const BOS_DEFAULTS = {
   dcCurrentDesignFactor: 1.25,
   /** Cold-temperature Voc margin applied to inverter max DC voltage. */
   vocHeadroom: 0.9,
+  /**
+   * Planning estimate for crystalline-silicon Voc temperature coefficient (1/°C).
+   * Manufacturer `vocTempCoeff` / `tempCoeffVoc` always wins.
+   */
+  defaultVocTempCoeffPerC: -0.0027,
+  /**
+   * Planning estimate for Philippine site minimum ambient temperature (°C).
+   * Used only when the proposal does not supply `minAmbientTempC`.
+   */
+  defaultMinAmbientTempC: 15,
   defaultMpptCount: 2,
   defaultMaxStringsPerMppt: 2,
   /**
@@ -103,6 +113,8 @@ export function defaultBosInputs(overrides?: Partial<BosInputs>): BosInputs {
     earthRouteLengthM: overrides?.earthRouteLengthM ?? BOS_DEFAULTS.earthRouteLengthM,
     panelsPerRow: overrides?.panelsPerRow ?? BOS_DEFAULTS.panelsPerRow,
     inverterCount: overrides?.inverterCount ?? BOS_DEFAULTS.inverterCount,
+    panelOrientation: overrides?.panelOrientation ?? "portrait",
+    minAmbientTempC: overrides?.minAmbientTempC,
     suppressedRoles: [...(overrides?.suppressedRoles ?? [])],
   };
 }

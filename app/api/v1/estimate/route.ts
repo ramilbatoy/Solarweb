@@ -33,6 +33,8 @@ const bosLineSchema = z.object({
   suggestedProductId: z.string().nullable().optional(),
   suggestedProductName: z.string().optional(),
   suggestedReason: z.string().optional(),
+  compatibilityStatus: z.enum(["compatible", "incompatible", "unverified"]).optional(),
+  verificationRequired: z.boolean().optional(),
 });
 
 const overridesSchema = z
@@ -49,6 +51,8 @@ const overridesSchema = z
         earthRouteLengthM: z.number().positive().max(500).optional(),
         panelsPerRow: z.number().int().positive().max(40).optional(),
         inverterCount: z.number().int().positive().max(20).optional(),
+        panelOrientation: z.enum(["portrait", "landscape"]).optional(),
+        minAmbientTempC: z.number().min(-20).max(40).optional(),
         suppressedRoles: z.array(z.string().max(80)).max(80).optional(),
       })
       .optional(),
